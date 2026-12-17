@@ -16,7 +16,20 @@ describe("server", () => {
       ],
       { quotesPerTick: 2 },
     );
-    server = await startServer(0, { market, tickIntervalMs: 20 });
+    server = await startServer(0, {
+      market,
+      tickIntervalMs: 20,
+      loadCandlePoints: async (symbol) =>
+        symbol === "AAAA"
+          ? [
+              { ts: 1000, close: 10 },
+              { ts: 2000, close: 11 },
+            ]
+          : symbol === "FAIL"
+            ? Promise.reject(new Error("Failed query: SELECT secret"))
+            : [],
+      instrumentNames: [{ symbol: "AAAA", name: "Alpha" }],
+    });
   });
 
   afterAll(async () => {
@@ -33,6 +46,27 @@ describe("server", () => {
     const res = await fetch(`http://localhost:${server.port}/missing`);
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "not_found" });
+  });
+
+  it("returns candle points for a valid symbol", async () => {
+    const res = await fetch(`http://localhost:${server.port}/candles/AAAA`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      { ts: 1000, close: 10 },
+      { ts: 2000, close: 11 },
+    ]);
+  });
+
+  it("rejects an invalid candle symbol with 400", async () => {
+    const res = await fetch(`http://localhost:${server.port}/candles/bad-symbol`);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_symbol" });
+  });
+
+  it("hides internal errors behind a generic 500", async () => {
+    const res = await fetch(`http://localhost:${server.port}/candles/FAIL`);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "internal_error" });
   });
 
   it("sends a snapshot and then a delta with the next seq", async () => {

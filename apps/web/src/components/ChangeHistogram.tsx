@@ -1,0 +1,209 @@
+"use client";
+
+import type { Quote } from "@dash/shared";
+import { useElementWidth } from "@/hooks/use-element-width";
+import { formatSignedPercent, formatWholeNumber, getChangeTextClass } from "@/lib/format";
+
+const BIN_COUNT = 24;
+const BIN_STEP_PERCENT = 0.5;
+const RANGE_PERCENT = (BIN_COUNT * BIN_STEP_PERCENT) / 2;
+const CHART_HEIGHT = 190;
+const PLOT_TOP = 26;
+const PLOT_BOTTOM = 160;
+const BAR_GAP = 2;
+const BAR_RADIUS = 2;
+
+type ChangeHistogramProps = {
+  quotes: Quote[];
+  selectedQuote: Quote | undefined;
+  panelMessage: string | null;
+  isStale: boolean;
+};
+
+function getBinPosition(change: number): number {
+  const clamped = Math.min(RANGE_PERCENT, Math.max(-RANGE_PERCENT, change));
+  return (clamped + RANGE_PERCENT) / BIN_STEP_PERCENT;
+}
+
+function getBinIndex(change: number): number {
+  return Math.min(BIN_COUNT - 1, Math.floor(getBinPosition(change)));
+}
+
+function buildBarPath(x: number, y: number, width: number, height: number): string {
+  const radius = Math.min(BAR_RADIUS, width / 2, height);
+  return `M${x},${y + height} V${y + radius} Q${x},${y} ${x + radius},${y} H${x + width - radius} Q${x + width},${y} ${x + width},${y + radius} V${y + height} Z`;
+}
+
+function formatBinBound(percent: number): string {
+  return `${percent > 0 ? "+" : ""}${percent}%`;
+}
+
+export function ChangeHistogram({
+  quotes,
+  selectedQuote,
+  panelMessage,
+  isStale,
+}: ChangeHistogramProps) {
+  const { ref, width } = useElementWidth<HTMLDivElement>();
+
+  const binCounts = new Array<number>(BIN_COUNT).fill(0);
+  let risingCount = 0;
+  let fallingCount = 0;
+  for (const quote of quotes) {
+    const binIndex = getBinIndex(quote.change);
+    binCounts[binIndex] = (binCounts[binIndex] ?? 0) + 1;
+    if (quote.change > 0) risingCount += 1;
+    if (quote.change < 0) fallingCount += 1;
+  }
+  const sortedChanges = quotes.map((quote) => quote.change).sort((a, b) => a - b);
+  const middleIndex = Math.floor(sortedChanges.length / 2);
+  const medianChange = sortedChanges.length
+    ? sortedChanges.length % 2 === 0
+      ? ((sortedChanges[middleIndex - 1] ?? 0) + (sortedChanges[middleIndex] ?? 0)) / 2
+      : (sortedChanges[middleIndex] ?? 0)
+    : 0;
+
+  const maxCount = Math.max(1, ...binCounts);
+  const binWidth = width / BIN_COUNT;
+  const markerX = selectedQuote ? (getBinPosition(selectedQuote.change) * width) / BIN_COUNT : null;
+  const markerLabel = selectedQuote
+    ? `${selectedQuote.symbol} ${formatSignedPercent(selectedQuote.change)}`
+    : "";
+  const markerLabelWidth = markerLabel.length * 6.6 + 8;
+  const markerLabelX =
+    markerX === null
+      ? 0
+      : Math.min(Math.max(markerX - markerLabelWidth / 2, 0), width - markerLabelWidth);
+
+  const axisLabels = [
+    { text: "≤ −6%", position: 0, anchor: "start" as const },
+    { text: "−3%", position: 6, anchor: "middle" as const },
+    { text: "0", position: 12, anchor: "middle" as const },
+    { text: "+3%", position: 18, anchor: "middle" as const },
+    { text: "≥ +6%", position: 24, anchor: "end" as const },
+  ];
+
+  return (
+    <section
+      aria-label="Change distribution"
+      aria-busy={isStale}
+      className="min-w-0 flex-[1_1_380px] rounded-xl border border-border bg-panel p-5"
+    >
+      <div className={`transition-opacity ${isStale ? "opacity-50" : ""}`}>
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold">Change distribution</h2>
+            <p className="text-xs font-medium text-muted">
+              % change, all {formatWholeNumber(quotes.length)} instruments · live
+            </p>
+          </div>
+          <span className="rounded-full bg-divider px-2 py-1 font-mono text-xs text-muted">
+            0.5% bins
+          </span>
+        </div>
+        <div ref={ref}>
+          {panelMessage ? (
+            <p className="flex h-[190px] items-center justify-center px-4 text-center text-sm text-muted">
+              {panelMessage}
+            </p>
+          ) : (
+            <>
+              <dl className="mb-2 flex gap-6 text-xs font-medium text-muted">
+                <div>
+                  <dt>Median</dt>
+                  <dd
+                    className={`font-mono text-sm font-semibold ${getChangeTextClass(medianChange)}`}
+                  >
+                    {formatSignedPercent(medianChange)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Rising</dt>
+                  <dd className="font-mono text-sm font-semibold text-up">
+                    {formatWholeNumber(risingCount)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Falling</dt>
+                  <dd className="font-mono text-sm font-semibold text-down">
+                    {formatWholeNumber(fallingCount)}
+                  </dd>
+                </div>
+              </dl>
+              <div>
+                {width > 0 && (
+                  <svg
+                    width={width}
+                    height={CHART_HEIGHT}
+                    role="img"
+                    aria-label="Histogram of percent change across all instruments"
+                  >
+                    {binCounts.map((count, index) => {
+                      const barHeight = (count / maxCount) * (PLOT_BOTTOM - PLOT_TOP);
+                      const lowerBound = index * BIN_STEP_PERCENT - RANGE_PERCENT;
+                      return (
+                        <path
+                          key={index}
+                          d={buildBarPath(
+                            index * binWidth + BAR_GAP / 2,
+                            PLOT_BOTTOM - barHeight,
+                            Math.max(1, binWidth - BAR_GAP),
+                            barHeight,
+                          )}
+                          className={index < BIN_COUNT / 2 ? "fill-down-bar" : "fill-up-bar"}
+                        >
+                          <title>{`${formatBinBound(lowerBound)} to ${formatBinBound(lowerBound + BIN_STEP_PERCENT)}: ${formatWholeNumber(count)}`}</title>
+                        </path>
+                      );
+                    })}
+                    <line x1={0} x2={width} y1={PLOT_BOTTOM} y2={PLOT_BOTTOM} stroke="#d5d9e0" />
+                    {markerX !== null && (
+                      <g>
+                        <line
+                          x1={markerX}
+                          x2={markerX}
+                          y1={PLOT_TOP - 4}
+                          y2={PLOT_BOTTOM}
+                          strokeWidth={1.5}
+                          className="stroke-accent"
+                        />
+                        <rect
+                          x={markerLabelX}
+                          y={2}
+                          width={markerLabelWidth}
+                          height={18}
+                          rx={3}
+                          className="fill-accent"
+                        />
+                        <text
+                          x={markerLabelX + 4}
+                          y={15}
+                          fontSize={11}
+                          className="fill-white font-mono"
+                        >
+                          {markerLabel}
+                        </text>
+                      </g>
+                    )}
+                    {axisLabels.map((label) => (
+                      <text
+                        key={label.text}
+                        x={(label.position * width) / BIN_COUNT}
+                        y={CHART_HEIGHT - 8}
+                        fontSize={11}
+                        textAnchor={label.anchor}
+                        className="fill-muted font-mono"
+                      >
+                        {label.text}
+                      </text>
+                    ))}
+                  </svg>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
