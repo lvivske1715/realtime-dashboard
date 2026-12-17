@@ -216,12 +216,14 @@ __metadata:
     "@dash/shared": "workspace:^"
     "@types/node": "npm:^26.6.12"
     "@types/pg": "npm:^8.23.1"
+    "@types/pg-copy-streams": "npm:^1.2.5"
     "@types/ws": "npm:^8.18.2"
     drizzle-kit: "npm:^0.31.11"
     drizzle-orm: "npm:^0.45.4"
     esbuild: "npm:^0.28.2"
     fastify: "npm:^5.12.9"
     pg: "npm:^8.23.1"
+    pg-copy-streams: "npm:^7.0.0"
     tsx: "npm:^4.23.16"
     typescript: "npm:~6.0.0"
     ws: "npm:^8.23.2"
@@ -1930,7 +1932,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/pg@npm:^8.23.1":
+"@types/pg-copy-streams@npm:^1.2.5":
+  version: 1.2.5
+  resolution: "@types/pg-copy-streams@npm:1.2.5"
+  dependencies:
+    "@types/node": "npm:*"
+    "@types/pg": "npm:*"
+  checksum: 10c0/fccb3c4e3df5dd579d1c30538036450be34d586e3f8531be0f8876d72751193ce8fc779a26f4b7a314539e3dbb0d8fb9a0d61c85da96b8fced43e127fa87d1c8
+  languageName: node
+  linkType: hard
+
+"@types/pg@npm:*, @types/pg@npm:^8.23.1":
   version: 8.23.1
   resolution: "@types/pg@npm:8.23.1"
   dependencies:
@@ -3769,6 +3781,13 @@ __metadata:
   version: 2.14.1
   resolution: "pg-connection-string@npm:2.14.1"
   checksum: 10c0/7321eed97579b4972a714909e7a444beb2186780fe7fd86ea719ff7c8f1fad07d7e5f85722c4992245b23683ed7d2fe2bdda8f7469fed4c016bb5c3379c575ca
+  languageName: node
+  linkType: hard
+
+"pg-copy-streams@npm:^7.0.0":
+  version: 7.0.0
+  resolution: "pg-copy-streams@npm:7.0.0"
+  checksum: 10c0/451d4919774c2a318529ed734e7f1cd33ee08f277379bfdd19cf625dd5cd5031b09bea41a07af8f42091a8642b2a5a541cee2aa234069e7e70e6a8765d1da3e6
   languageName: node
   linkType: hard
 

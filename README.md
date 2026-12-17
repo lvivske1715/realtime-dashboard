@@ -24,6 +24,7 @@ yarn install
 cp .env.example .env
 yarn db:up
 yarn db:migrate
+yarn db:seed
 yarn dev
 ```
 
@@ -49,11 +50,16 @@ yarn dev
 | `yarn db:up` / `yarn db:down`       | Starts or stops PostgreSQL in Docker                           |
 | `yarn db:generate`                  | Generates a SQL migration from changes in the schema           |
 | `yarn db:migrate`                   | Applies pending migrations                                     |
+| `yarn db:seed`                      | Fills the database with 100k instruments and 6M candles        |
 | `yarn db:studio`                    | Opens Drizzle Studio for the local database                    |
 
 ## Database
 
-The schema lives in `apps/server/src/db/schema.ts` and has no tables yet. After changing it, run `yarn db:generate` and commit the new file in `apps/server/migrations`, then `yarn db:migrate`. Drizzle has no down migrations: to undo a change, edit the schema and generate a new migration.
+The schema lives in `apps/server/src/db/schema.ts`
+
+`yarn db:seed` clears both tables and loads 100,000 instruments (symbols `AAAA` to `FRYD`, with unique generated names) with 60 one-minute candles each, 6,000,000 candle rows in total, through `COPY`. The data is deterministic apart from candle timestamps (the last 60 whole minutes). It takes about 90 seconds on a local machine and can be rerun.
+
+After changing the schema, run `yarn db:generate` and commit the new file in `apps/server/migrations`, then `yarn db:migrate`. Drizzle has no down migrations: to undo a change, edit the schema and generate a new migration.
 
 Regular queries go through the typed Drizzle client from `createDatabase` in `apps/server/src/db/client.ts`. Bulk writes and heavy aggregations use raw SQL (`sql` template or `COPY` on the same `pg` pool).
 
