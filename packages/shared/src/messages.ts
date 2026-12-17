@@ -11,3 +11,11 @@ export type SnapshotMessage = {
   seq: number;
   quotes: Quote[];
 };
+
+export type DeltaMessage = {
+  type: "delta";
+  seq: number;
+  quotes: Quote[];
+};
+
+export type StreamMessage = SnapshotMessage | DeltaMessage;
