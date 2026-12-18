@@ -38,7 +38,7 @@ export function createPriceStream(options: PriceStreamOptions): PriceStream {
     alive.set(ws, true);
     ws.on("pong", () => alive.set(ws, true));
     ws.on("message", () => ws.close(CLOSE_POLICY_VIOLATION, "client messages are not accepted"));
-    ws.on("error", () => ws.terminate());
+    ws.on("error", () => {});
 
     ws.send(JSON.stringify(market.getSnapshot()));
   });

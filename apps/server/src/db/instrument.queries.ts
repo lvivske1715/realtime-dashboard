@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { InstrumentName } from "@dash/shared";
 import type { InitialQuote } from "../market";
 import type { Database } from "./client";
 
@@ -32,4 +33,13 @@ export async function loadInitialQuotes(db: Database): Promise<InitialQuote[]> {
     price: Number(row.price),
     volume: Number(row.volume),
   }));
+}
+
+export async function loadInstrumentNames(db: Database): Promise<InstrumentName[]> {
+  const { rows } = await db.execute<InstrumentName>(sql`
+    SELECT i.symbol AS "symbol", i.name AS "name"
+    FROM instruments i
+    ORDER BY i.symbol
+  `);
+  return rows;
 }

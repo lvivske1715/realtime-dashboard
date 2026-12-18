@@ -1,12 +1,18 @@
 import Fastify from "fastify";
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
+import type { CandlePoint, InstrumentName } from "@dash/shared";
 import { createPriceStream, type PriceStreamOptions } from "./price-stream";
+import { candleRoutes } from "./routes/candle.routes";
 import { healthRoutes } from "./routes/health.routes";
+import { instrumentRoutes } from "./routes/instrument.routes";
 
 const WS_PATH = "/ws";
 
-export type ServerOptions = PriceStreamOptions;
+export type ServerOptions = PriceStreamOptions & {
+  loadCandlePoints: (symbol: string) => Promise<CandlePoint[]>;
+  instrumentNames: InstrumentName[];
+};
 
 export type AppServer = {
   port: number;
@@ -19,11 +25,22 @@ function rejectUpgrade(socket: Duplex, status: string) {
 }
 
 export async function startServer(port: number, options: ServerOptions): Promise<AppServer> {
+  const { loadCandlePoints, instrumentNames, ...streamOptions } = options;
   const app = Fastify();
+  app.setErrorHandler((error, _req, reply) => {
+    const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
+    if (statusCode >= 500) {
+      console.error(error);
+      return reply.code(500).send({ error: "internal_error" });
+    }
+    return reply.send(error);
+  });
   app.register(healthRoutes);
+  app.register(candleRoutes, { loadCandlePoints });
+  app.register(instrumentRoutes, { instrumentNames });
   app.setNotFoundHandler(async (_req, reply) => reply.code(404).send({ error: "not_found" }));
 
-  const stream = createPriceStream(options);
+  const stream = createPriceStream(streamOptions);
 
   app.server.on("upgrade", (req, socket, head) => {
     const { pathname } = new URL(req.url ?? "", "http://localhost");
