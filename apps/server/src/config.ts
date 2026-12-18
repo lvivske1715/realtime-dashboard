@@ -5,6 +5,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   TICK_INTERVAL_MS: z.coerce.number().int().min(1).default(100),
   QUOTES_PER_TICK: z.coerce.number().int().min(0).default(1000),
+  CANDLE_RETENTION_HOURS: z.coerce.number().int().min(1).default(3),
 });
 
 export type Config = {
@@ -12,6 +13,7 @@ export type Config = {
   databaseUrl: string;
   tickIntervalMs: number;
   quotesPerTick: number;
+  candleRetentionHours: number;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -21,5 +23,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: parsed.DATABASE_URL,
     tickIntervalMs: parsed.TICK_INTERVAL_MS,
     quotesPerTick: parsed.QUOTES_PER_TICK,
+    candleRetentionHours: parsed.CANDLE_RETENTION_HOURS,
   };
 }

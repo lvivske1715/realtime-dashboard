@@ -10,9 +10,9 @@ describe("server", () => {
   beforeAll(async () => {
     const market = createMarket(
       [
-        { symbol: "AAAA", basePrice: 10, price: 10, volume: 1000 },
-        { symbol: "AAAB", basePrice: 20, price: 20, volume: 2000 },
-        { symbol: "AAAC", basePrice: 30, price: 30, volume: 3000 },
+        { symbol: "AAAA", referencePrice: 10, price: 10, volume: 1000 },
+        { symbol: "AAAB", referencePrice: 20, price: 20, volume: 2000 },
+        { symbol: "AAAC", referencePrice: 30, price: 30, volume: 3000 },
       ],
       { quotesPerTick: 2 },
     );
