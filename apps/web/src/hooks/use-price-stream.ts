@@ -31,11 +31,16 @@ export function usePriceStream(pickedSymbol: string | null) {
   useEffect(() => {
     let indexBySymbol = new Map<string, number>();
     let defaultSymbol: string | null = null;
+    let hasMarkedFirstData = false;
 
     const client = createPriceStreamClient({
       url: STREAM_URL,
       onStatus: setStatus,
       onSnapshot: (message) => {
+        if (!hasMarkedFirstData) {
+          hasMarkedFirstData = true;
+          performance.mark("dashboard:first-data");
+        }
         indexBySymbol = new Map(message.quotes.map((quote, index) => [quote.symbol, index]));
         defaultSymbol = message.quotes[0]?.symbol ?? null;
         setSeq(message.seq);
