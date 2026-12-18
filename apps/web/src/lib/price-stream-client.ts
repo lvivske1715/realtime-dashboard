@@ -1,8 +1,9 @@
 import type { DeltaMessage, SnapshotMessage, StreamMessage } from "@dash/shared";
-
-const MAX_RECONNECT_DELAY_MS = 30_000;
-const BASE_RECONNECT_DELAY_MS = 500;
-const STABLE_CONNECTION_MS = 5_000;
+import {
+  BASE_RECONNECT_DELAY_MS,
+  MAX_RECONNECT_DELAY_MS,
+  STABLE_CONNECTION_MS,
+} from "../constants/price-stream-client.constants";
 
 export type StreamState = "connecting" | "open" | "reconnecting" | "closed";
 

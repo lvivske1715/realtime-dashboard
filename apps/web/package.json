@@ -12,6 +12,7 @@
     "perf": "playwright test --config playwright.perf.config.ts"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.15.3",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

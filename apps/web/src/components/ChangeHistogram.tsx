@@ -1,17 +1,19 @@
 "use client";
 
+import { useMemo } from "react";
 import type { Quote } from "@dash/shared";
 import { useElementWidth } from "@/hooks/use-element-width";
 import { formatSignedPercent, formatWholeNumber, getChangeTextClass } from "@/lib/format";
-
-const BIN_COUNT = 24;
-const BIN_STEP_PERCENT = 0.5;
-const RANGE_PERCENT = (BIN_COUNT * BIN_STEP_PERCENT) / 2;
-const CHART_HEIGHT = 190;
-const PLOT_TOP = 26;
-const PLOT_BOTTOM = 160;
-const BAR_GAP = 2;
-const BAR_RADIUS = 2;
+import {
+  BAR_GAP,
+  BAR_RADIUS,
+  BIN_COUNT,
+  BIN_STEP_PERCENT,
+  CHART_HEIGHT,
+  PLOT_BOTTOM,
+  PLOT_TOP,
+  RANGE_PERCENT,
+} from "@/constants/change-histogram.constants";
 
 type ChangeHistogramProps = {
   quotes: Quote[];
@@ -38,6 +40,60 @@ function formatBinBound(percent: number): string {
   return `${percent > 0 ? "+" : ""}${percent}%`;
 }
 
+function selectKthSmallest(values: Float64Array, targetIndex: number): number {
+  let low = 0;
+  let high = values.length - 1;
+  while (low < high) {
+    const pivot = values[(low + high) >> 1]!;
+    let left = low;
+    let right = high;
+    while (left <= right) {
+      while (values[left]! < pivot) left += 1;
+      while (values[right]! > pivot) right -= 1;
+      if (left <= right) {
+        const swapped = values[left]!;
+        values[left] = values[right]!;
+        values[right] = swapped;
+        left += 1;
+        right -= 1;
+      }
+    }
+    if (targetIndex <= right) high = right;
+    else if (targetIndex >= left) low = left;
+    else break;
+  }
+  return values[targetIndex]!;
+}
+
+function summarizeChanges(quotes: Quote[]) {
+  const binCounts = new Array<number>(BIN_COUNT).fill(0);
+  const changes = new Float64Array(quotes.length);
+  let risingCount = 0;
+  let fallingCount = 0;
+  quotes.forEach((quote, index) => {
+    const binIndex = getBinIndex(quote.change);
+    binCounts[binIndex] = (binCounts[binIndex] ?? 0) + 1;
+    if (quote.change > 0) risingCount += 1;
+    if (quote.change < 0) fallingCount += 1;
+    changes[index] = quote.change;
+  });
+  const middleIndex = Math.floor(changes.length / 2);
+  let medianChange = 0;
+  if (changes.length) {
+    const upperMiddle = selectKthSmallest(changes, middleIndex);
+    if (changes.length % 2 === 0) {
+      let lowerMiddle = -Infinity;
+      for (let index = 0; index < middleIndex; index += 1) {
+        if (changes[index]! > lowerMiddle) lowerMiddle = changes[index]!;
+      }
+      medianChange = (lowerMiddle + upperMiddle) / 2;
+    } else {
+      medianChange = upperMiddle;
+    }
+  }
+  return { binCounts, risingCount, fallingCount, medianChange };
+}
+
 export function ChangeHistogram({
   quotes,
   selectedQuote,
@@ -46,22 +102,10 @@ export function ChangeHistogram({
 }: ChangeHistogramProps) {
   const { ref, width } = useElementWidth<HTMLDivElement>();
 
-  const binCounts = new Array<number>(BIN_COUNT).fill(0);
-  let risingCount = 0;
-  let fallingCount = 0;
-  for (const quote of quotes) {
-    const binIndex = getBinIndex(quote.change);
-    binCounts[binIndex] = (binCounts[binIndex] ?? 0) + 1;
-    if (quote.change > 0) risingCount += 1;
-    if (quote.change < 0) fallingCount += 1;
-  }
-  const sortedChanges = quotes.map((quote) => quote.change).sort((a, b) => a - b);
-  const middleIndex = Math.floor(sortedChanges.length / 2);
-  const medianChange = sortedChanges.length
-    ? sortedChanges.length % 2 === 0
-      ? ((sortedChanges[middleIndex - 1] ?? 0) + (sortedChanges[middleIndex] ?? 0)) / 2
-      : (sortedChanges[middleIndex] ?? 0)
-    : 0;
+  const { binCounts, risingCount, fallingCount, medianChange } = useMemo(
+    () => summarizeChanges(quotes),
+    [quotes],
+  );
 
   const maxCount = Math.max(1, ...binCounts);
   const binWidth = width / BIN_COUNT;

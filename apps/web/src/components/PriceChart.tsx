@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { CandlePoint, Quote } from "@dash/shared";
 import { useElementWidth } from "@/hooks/use-element-width";
-import type { LiveTick } from "@/hooks/use-price-stream";
+import type { LiveTick } from "@/lib/quote-store";
 import {
   formatClockMinutes,
   formatPrice,

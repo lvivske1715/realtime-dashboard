@@ -1,0 +1,3 @@
+export const MAX_RECONNECT_DELAY_MS = 30_000;
+export const BASE_RECONNECT_DELAY_MS = 500;
+export const STABLE_CONNECTION_MS = 5_000;

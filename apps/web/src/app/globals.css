@@ -52,3 +52,22 @@
     opacity: 0;
   }
 }
+
+@keyframes live-order-dot-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(18, 149, 90, 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 6px rgba(18, 149, 90, 0);
+  }
+}
+
+.live-order-dot {
+  animation: live-order-dot-pulse 1.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-order-dot {
+    animation: none;
+  }
+}

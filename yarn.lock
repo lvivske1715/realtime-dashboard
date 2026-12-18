@@ -243,6 +243,7 @@ __metadata:
   dependencies:
     "@playwright/test": "npm:^1.66.0"
     "@tailwindcss/turbopack": "npm:^4.3.5"
+    "@tanstack/react-virtual": "npm:^3.15.3"
     "@types/node": "npm:^26.6.12"
     "@types/react": "npm:^19.3.4"
     "@types/react-dom": "npm:^19.3.0"
@@ -1880,6 +1881,25 @@ __metadata:
     "@tailwindcss/oxide": "npm:4.3.5"
     tailwindcss: "npm:4.3.5"
   checksum: 10c0/bc63d1f745831304b2ce45ff0a9c6bb2eacd565e6d272477bad200840910cc01c97c8a26e3f584a8497e29423c637a816c166d6e5b4eb90590d023aa17d7ecbc
+  languageName: node
+  linkType: hard
+
+"@tanstack/react-virtual@npm:^3.15.3":
+  version: 3.15.3
+  resolution: "@tanstack/react-virtual@npm:3.15.3"
+  dependencies:
+    "@tanstack/virtual-core": "npm:3.22.1"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/86eaf186a7847f4efdac3c76bce94ba81bb534cb1d7ebac7c247ee0fe1904d8959f4b5df765196fe8509c424a47851f48c99b23943e614171a102e9b697ff4e0
+  languageName: node
+  linkType: hard
+
+"@tanstack/virtual-core@npm:3.22.1":
+  version: 3.22.1
+  resolution: "@tanstack/virtual-core@npm:3.22.1"
+  checksum: 10c0/6839455ced53f5ac2f598fbfffea695f050b0ec2903283531ae64e05379a4f7a62209b9c1a27854fd6d372d2ceb919ed08402360104dae74b8be9e33cdf3d7c4
   languageName: node
   linkType: hard
 
