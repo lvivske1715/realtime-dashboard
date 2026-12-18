@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { InstrumentName } from "@dash/shared";
 import { usePriceStream } from "@/hooks/use-price-stream";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { formatWholeNumber } from "@/lib/format";
 import { ChangeHistogram } from "./ChangeHistogram";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { PriceChart } from "./PriceChart";
 import { QuotesTable } from "./QuotesTable";
-
-type DashboardProps = {
-  filtersSlot: ReactNode;
-};
 
 type InstrumentNamesState = {
   names: Map<string, string> | null;
@@ -43,10 +40,10 @@ function useInstrumentNames(): InstrumentNamesState {
   return state;
 }
 
-export function Dashboard({ filtersSlot }: DashboardProps) {
-  const [pickedSymbol, setPickedSymbol] = useState<string | null>(null);
+export function Dashboard() {
+  const { filters, updateFilters, resetFilters } = useUrlFilters();
   const instruments = useInstrumentNames();
-  const { status, seq, quotes, ticks, selectedSymbol } = usePriceStream(pickedSymbol);
+  const { status, seq, quotes, ticks, selectedSymbol } = usePriceStream(filters.symbol || null);
 
   const hasSnapshot = seq !== null;
   const isConnected = status.state === "open";
@@ -116,7 +113,6 @@ export function Dashboard({ filtersSlot }: DashboardProps) {
           isStale={isStale}
         />
       </div>
-      {filtersSlot}
       <QuotesTable
         quotes={quotes}
         instrumentNames={instruments.names}
@@ -124,7 +120,9 @@ export function Dashboard({ filtersSlot }: DashboardProps) {
         selectedSymbol={selectedSymbol}
         panelMessage={panelMessage}
         isStale={isStale}
-        onSymbolSelected={setPickedSymbol}
+        filters={filters}
+        onFiltersChange={updateFilters}
+        onFiltersReset={resetFilters}
       />
     </div>
   );

@@ -52,7 +52,8 @@ export function usePriceStream(pickedSymbol: string | null) {
           }
           return next;
         });
-        const symbol = pickedSymbolRef.current ?? defaultSymbol;
+        const picked = pickedSymbolRef.current;
+        const symbol = picked && indexBySymbol.has(picked) ? picked : defaultSymbol;
         const selectedQuote = message.quotes.find((quote) => quote.symbol === symbol);
         if (symbol && selectedQuote) {
           setSymbolTicks((previous) => {
@@ -67,7 +68,10 @@ export function usePriceStream(pickedSymbol: string | null) {
     return () => client.close();
   }, []);
 
-  const selectedSymbol = pickedSymbol ?? quotes[0]?.symbol ?? null;
+  const selectedSymbol =
+    pickedSymbol !== null && quotes.some((quote) => quote.symbol === pickedSymbol)
+      ? pickedSymbol
+      : (quotes[0]?.symbol ?? null);
   const ticks = symbolTicks?.symbol === selectedSymbol ? symbolTicks.points : [];
 
   return { status, seq, quotes, ticks, selectedSymbol };
