@@ -5,7 +5,7 @@ import type { Database } from "./client";
 
 type InitialQuoteRow = {
   symbol: string;
-  basePrice: number;
+  referencePrice: number;
   price: number;
   volume: string | number;
 };
@@ -14,7 +14,7 @@ export async function loadInitialQuotes(db: Database): Promise<InitialQuote[]> {
   const { rows } = await db.execute<InitialQuoteRow>(sql`
     SELECT
       i.symbol AS "symbol",
-      i.base_price AS "basePrice",
+      COALESCE(first_candle.open, i.base_price) AS "referencePrice",
       COALESCE(last_candle.close, i.base_price) AS "price",
       i.volume AS "volume"
     FROM instruments i
@@ -25,11 +25,18 @@ export async function loadInitialQuotes(db: Database): Promise<InitialQuote[]> {
       ORDER BY c.ts DESC
       LIMIT 1
     ) last_candle ON true
+    LEFT JOIN LATERAL (
+      SELECT c.open
+      FROM candles c
+      WHERE c.symbol = i.symbol AND c.ts >= now() - interval '1 hour'
+      ORDER BY c.ts
+      LIMIT 1
+    ) first_candle ON true
     ORDER BY i.symbol
   `);
   return rows.map((row) => ({
     symbol: row.symbol,
-    basePrice: Number(row.basePrice),
+    referencePrice: Number(row.referencePrice),
     price: Number(row.price),
     volume: Number(row.volume),
   }));

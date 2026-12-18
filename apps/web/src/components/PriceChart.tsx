@@ -18,6 +18,8 @@ const PLOT_BOTTOM = 244;
 const TICK_SLOTS = 60;
 const GRID_LINES = 5;
 const LABEL_INTERVAL_MINUTES = 15;
+const MILLISECONDS_PER_MINUTE = 60_000;
+const CANDLE_REFETCH_MARGIN_MS = 1_000;
 
 type PriceChartProps = {
   symbol: string | null;
@@ -40,16 +42,37 @@ function useCandlePoints(symbol: string | null) {
   useEffect(() => {
     if (!symbol) return;
     const controller = new AbortController();
-    fetch(`/api/candles/${symbol}`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`candles request failed with ${response.status}`);
-        return response.json() as Promise<CandlePoint[]>;
-      })
-      .then((points) => setCandles({ symbol, hasFailed: false, points }))
-      .catch(() => {
-        if (!controller.signal.aborted) setCandles({ symbol, hasFailed: true, points: [] });
-      });
-    return () => controller.abort();
+    let refetchTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const loadCandles = () => {
+      fetch(`/api/candles/${symbol}`, { signal: controller.signal })
+        .then((response) => {
+          if (!response.ok) throw new Error(`candles request failed with ${response.status}`);
+          return response.json() as Promise<CandlePoint[]>;
+        })
+        .then((points) => setCandles({ symbol, hasFailed: false, points }))
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setCandles((current) =>
+            current?.symbol === symbol && !current.hasFailed
+              ? current
+              : { symbol, hasFailed: true, points: [] },
+          );
+        })
+        .finally(() => {
+          if (controller.signal.aborted) return;
+          const now = Date.now();
+          const nextMinuteStart =
+            (Math.floor(now / MILLISECONDS_PER_MINUTE) + 1) * MILLISECONDS_PER_MINUTE;
+          refetchTimer = setTimeout(loadCandles, nextMinuteStart - now + CANDLE_REFETCH_MARGIN_MS);
+        });
+    };
+
+    loadCandles();
+    return () => {
+      controller.abort();
+      clearTimeout(refetchTimer);
+    };
   }, [symbol]);
 
   return candles?.symbol === symbol ? candles : null;
