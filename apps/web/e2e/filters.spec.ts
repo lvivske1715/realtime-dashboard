@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
 
 const NOW = Date.now();
 
@@ -18,9 +18,10 @@ const INSTRUMENT_NAMES = [
   { symbol: "MSFT", name: "Microsoft" },
 ];
 
-async function mockBackend(page: Page) {
+async function mockBackend(page: Page, onSocket?: (socket: WebSocketRoute) => void) {
   await page.routeWebSocket("**/ws", (socket) => {
     socket.send(JSON.stringify({ type: "snapshot", seq: 1, quotes: QUOTES }));
+    onSocket?.(socket);
   });
   await page.route("**/api/instruments", (route) => route.fulfill({ json: INSTRUMENT_NAMES }));
   await page.route("**/api/candles/*", (route) =>
@@ -39,21 +40,51 @@ function getRowSymbols(page: Page) {
 
 test("filters from the URL survive a page refresh", async ({ page }) => {
   await mockBackend(page);
-  await page.goto("/?q=BTC&sort=price&dir=desc&symbol=BTC");
+  await page.goto("/?q=BTC&sort=price&dir=desc&sortMode=live&symbol=BTC");
   await page.reload();
 
   await expect(getRowSymbols(page)).toHaveText(["BTCX", "BTC"]);
   await expect(page.getByTestId("active-sort")).toHaveText("price desc");
   await expect(page.getByTestId("active-query")).toHaveText("BTC");
+  await expect(
+    page.getByRole("group", { name: "Row order" }).getByRole("button", { name: "Live" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("img", { name: /^Price of BTC /u })).toBeVisible();
   await expect(page.locator("tbody tr[class*='bg-accent-soft'] th")).toHaveText("BTC");
 });
 
 test("invalid filters in the URL fall back to defaults", async ({ page }) => {
   await mockBackend(page);
-  await page.goto("/?sort=nope&dir=sideways&symbol=not-a-symbol");
+  await page.goto("/?sort=nope&dir=sideways&sortMode=nope&symbol=not-a-symbol");
 
   await expect(getRowSymbols(page)).toHaveText(["AAPL", "BTC", "BTCX", "ETH", "MSFT"]);
   await expect(page.getByTestId("active-sort")).toHaveText("symbol asc");
+  await expect(
+    page.getByRole("group", { name: "Row order" }).getByRole("button", { name: "Live" }),
+  ).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("img", { name: /^Price of AAPL /u })).toBeVisible();
+});
+
+test("frozen order updates only after Re-sort", async ({ page }) => {
+  let socketRoute: WebSocketRoute | null = null;
+  await mockBackend(page, (socket) => {
+    socketRoute = socket;
+  });
+  await page.goto("/?sort=price&dir=desc");
+
+  await expect(getRowSymbols(page)).toHaveText(["BTCX", "BTC", "ETH", "AAPL", "MSFT"]);
+
+  socketRoute!.send(
+    JSON.stringify({
+      type: "delta",
+      seq: 2,
+      quotes: [{ symbol: "MSFT", price: 99, change: 0, volume: 2000, ts: NOW + 1000 }],
+    }),
+  );
+
+  await expect(page.locator("tbody tr[data-symbol='MSFT']")).toContainText("99.00");
+  await expect(getRowSymbols(page)).toHaveText(["BTCX", "BTC", "ETH", "AAPL", "MSFT"]);
+
+  await page.getByRole("button", { name: "Re-sort" }).click();
+  await expect(getRowSymbols(page)).toHaveText(["MSFT", "BTCX", "BTC", "ETH", "AAPL"]);
 });

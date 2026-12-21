@@ -1,38 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Quote } from "@dash/shared";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { STREAM_URL } from "@/lib/config";
 import { createPriceStreamClient, type StreamStatus } from "@/lib/price-stream-client";
-
-const MAX_LIVE_TICKS = 60;
-
-export type LiveTick = {
-  ts: number;
-  price: number;
-};
-
-type SymbolTicks = {
-  symbol: string;
-  points: LiveTick[];
-};
+import { createQuoteStore, type QuoteStore } from "@/lib/quote-store";
 
 export function usePriceStream(pickedSymbol: string | null) {
   const [status, setStatus] = useState<StreamStatus>({ state: "connecting", nextAttemptAt: null });
-  const [seq, setSeq] = useState<number | null>(null);
-  const [quotes, setQuotes] = useState<Quote[]>([]);
-  const [symbolTicks, setSymbolTicks] = useState<SymbolTicks | null>(null);
-  const pickedSymbolRef = useRef(pickedSymbol);
+  const [store] = useState(() => createQuoteStore());
 
   useEffect(() => {
-    pickedSymbolRef.current = pickedSymbol;
-  }, [pickedSymbol]);
+    store.setTrackedSymbol(pickedSymbol);
+  }, [store, pickedSymbol]);
 
   useEffect(() => {
-    let indexBySymbol = new Map<string, number>();
-    let defaultSymbol: string | null = null;
     let hasMarkedFirstData = false;
-
     const client = createPriceStreamClient({
       url: STREAM_URL,
       onStatus: setStatus,
@@ -41,43 +23,32 @@ export function usePriceStream(pickedSymbol: string | null) {
           hasMarkedFirstData = true;
           performance.mark("dashboard:first-data");
         }
-        indexBySymbol = new Map(message.quotes.map((quote, index) => [quote.symbol, index]));
-        defaultSymbol = message.quotes[0]?.symbol ?? null;
-        setSeq(message.seq);
-        setQuotes(message.quotes);
-        setSymbolTicks(null);
+        store.applySnapshot(message);
       },
-      onDelta: (message) => {
-        setSeq(message.seq);
-        setQuotes((previous) => {
-          const next = previous.slice();
-          for (const quote of message.quotes) {
-            const index = indexBySymbol.get(quote.symbol);
-            if (index !== undefined) next[index] = quote;
-          }
-          return next;
-        });
-        const picked = pickedSymbolRef.current;
-        const symbol = picked && indexBySymbol.has(picked) ? picked : defaultSymbol;
-        const selectedQuote = message.quotes.find((quote) => quote.symbol === symbol);
-        if (symbol && selectedQuote) {
-          setSymbolTicks((previous) => {
-            const kept = previous?.symbol === symbol ? previous.points : [];
-            const points = [...kept, { ts: selectedQuote.ts, price: selectedQuote.price }];
-            return { symbol, points: points.slice(-MAX_LIVE_TICKS) };
-          });
-        }
-      },
+      onDelta: store.applyDelta,
     });
-
     return () => client.close();
-  }, []);
+  }, [store]);
 
-  const selectedSymbol =
-    pickedSymbol !== null && quotes.some((quote) => quote.symbol === pickedSymbol)
-      ? pickedSymbol
-      : (quotes[0]?.symbol ?? null);
-  const ticks = symbolTicks?.symbol === selectedSymbol ? symbolTicks.points : [];
+  return { status, store };
+}
 
-  return { status, seq, quotes, ticks, selectedSymbol };
+export function useQuoteState(store: QuoteStore) {
+  return useSyncExternalStore(store.subscribe, store.getState, store.getState);
+}
+
+export function useQuote(store: QuoteStore, symbol: string | null) {
+  const subscribe = useCallback(
+    (listener: () => void) => (symbol ? store.subscribeToSymbol(symbol, listener) : () => {}),
+    [store, symbol],
+  );
+  const getQuote = useCallback(
+    () => (symbol ? store.getQuote(symbol) : undefined),
+    [store, symbol],
+  );
+  return useSyncExternalStore(subscribe, getQuote, getQuote);
+}
+
+export function useTicks(store: QuoteStore) {
+  return useSyncExternalStore(store.subscribe, store.getTicks, store.getTicks);
 }

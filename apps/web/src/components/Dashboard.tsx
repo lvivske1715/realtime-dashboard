@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { InstrumentName } from "@dash/shared";
-import { usePriceStream } from "@/hooks/use-price-stream";
+import { usePriceStream, useQuote, useQuoteState, useTicks } from "@/hooks/use-price-stream";
 import { useUrlFilters } from "@/hooks/use-url-filters";
+import type { LiveTick } from "@/lib/quote-store";
 import { formatWholeNumber } from "@/lib/format";
 import { ChangeHistogram } from "./ChangeHistogram";
 import { ConnectionStatus } from "./ConnectionStatus";
@@ -40,10 +41,19 @@ function useInstrumentNames(): InstrumentNamesState {
   return state;
 }
 
+const NO_TICKS: LiveTick[] = [];
+
 export function Dashboard() {
   const { filters, updateFilters, resetFilters } = useUrlFilters();
   const instruments = useInstrumentNames();
-  const { status, seq, quotes, ticks, selectedSymbol } = usePriceStream(filters.symbol || null);
+  const pickedSymbol = filters.symbol || null;
+  const { status, store } = usePriceStream(pickedSymbol);
+  const { seq, quotes } = useQuoteState(store);
+  const symbolTicks = useTicks(store);
+  const selectedSymbol =
+    pickedSymbol !== null && store.getQuote(pickedSymbol)
+      ? pickedSymbol
+      : (quotes[0]?.symbol ?? null);
 
   const hasSnapshot = seq !== null;
   const isConnected = status.state === "open";
@@ -56,7 +66,8 @@ export function Dashboard() {
       : "Waiting for the first snapshot…";
   }
 
-  const selectedQuote = quotes.find((quote) => quote.symbol === selectedSymbol);
+  const ticks = symbolTicks.symbol === selectedSymbol ? symbolTicks.points : NO_TICKS;
+  const selectedQuote = useQuote(store, selectedSymbol);
   const instrumentName = selectedSymbol ? instruments.names?.get(selectedSymbol) : undefined;
 
   return (
@@ -114,7 +125,7 @@ export function Dashboard() {
         />
       </div>
       <QuotesTable
-        quotes={quotes}
+        store={store}
         instrumentNames={instruments.names}
         hasInstrumentNamesFailed={instruments.hasFailed}
         selectedSymbol={selectedSymbol}
