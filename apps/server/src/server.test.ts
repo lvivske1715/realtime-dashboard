@@ -22,8 +22,8 @@ describe("server", () => {
       loadCandlePoints: async (symbol) =>
         symbol === "AAAA"
           ? [
-              { ts: 1000, close: 10 },
-              { ts: 2000, close: 11 },
+              { ts: 1000, open: 10, high: 12, low: 9, close: 10 },
+              { ts: 2000, open: 10, high: 12, low: 10, close: 11 },
             ]
           : symbol === "FAIL"
             ? Promise.reject(new Error("Failed query: SELECT secret"))
@@ -52,8 +52,8 @@ describe("server", () => {
     const res = await fetch(`http://localhost:${server.port}/candles/AAAA`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([
-      { ts: 1000, close: 10 },
-      { ts: 2000, close: 11 },
+      { ts: 1000, open: 10, high: 12, low: 9, close: 10 },
+      { ts: 2000, open: 10, high: 12, low: 10, close: 11 },
     ]);
   });
 

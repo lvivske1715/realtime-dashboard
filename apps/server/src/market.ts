@@ -1,4 +1,10 @@
-import type { CandlePoint, DeltaMessage, Quote, SnapshotMessage } from "@dash/shared";
+import {
+  getMinuteStart,
+  type CandlePoint,
+  type DeltaMessage,
+  type Quote,
+  type SnapshotMessage,
+} from "@dash/shared";
 
 export type InitialQuote = {
   symbol: string;
@@ -37,14 +43,9 @@ const MAX_PRICE_STEP = 0.004;
 const MAX_VOLUME_INCREMENT = 1_000;
 const MIN_PRICE = 0.0001;
 const DECIMAL_SCALE = 10_000;
-const MILLISECONDS_PER_MINUTE = 60_000;
 
 function roundToFourDecimals(value: number): number {
   return Math.round(value * DECIMAL_SCALE) / DECIMAL_SCALE;
-}
-
-function getMinuteStart(timestamp: number): number {
-  return Math.floor(timestamp / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE;
 }
 
 export function createMarket(initialQuotes: InitialQuote[], options: MarketOptions): Market {
@@ -114,7 +115,13 @@ export function createMarket(initialQuotes: InitialQuote[], options: MarketOptio
     getOpenCandle: (symbol) => {
       const index = symbolIndexes.get(symbol);
       if (index === undefined) return null;
-      return { ts: currentMinuteStart, close: closePrices[index]! };
+      return {
+        ts: currentMinuteStart,
+        open: openPrices[index]!,
+        high: highPrices[index]!,
+        low: lowPrices[index]!,
+        close: closePrices[index]!,
+      };
     },
     getSnapshot: () => ({ type: "snapshot", seq, quotes: quotes.slice() }),
     tick: () => {
@@ -143,14 +150,9 @@ export function createMarket(initialQuotes: InitialQuote[], options: MarketOptio
           ts: now,
         };
         quotes[picked] = updated;
-        if (hasTicked[picked] === 0) {
-          hasTicked[picked] = 1;
-          highPrices[picked] = price;
-          lowPrices[picked] = price;
-        } else {
-          if (price > highPrices[picked]!) highPrices[picked] = price;
-          if (price < lowPrices[picked]!) lowPrices[picked] = price;
-        }
+        hasTicked[picked] = 1;
+        if (price > highPrices[picked]!) highPrices[picked] = price;
+        if (price < lowPrices[picked]!) lowPrices[picked] = price;
         closePrices[picked] = price;
         changedQuotes.push(updated);
       }

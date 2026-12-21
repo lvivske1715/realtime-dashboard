@@ -42,9 +42,9 @@ describe("market", () => {
     expect(new Set(delta.quotes.map((quote) => quote.symbol)).size).toBe(3);
   });
 
-  it("aggregates ticks into a candle and opens the next minute from the previous close", () => {
+  it("aggregates ticks into a candle that includes the open and opens the next minute from the previous close", () => {
     const closedBatches: ClosedCandlesBatch[] = [];
-    const randomValues = [0, 0.9, 0, 0.1, 0, 0.5, 0, 0.5];
+    const randomValues = [0, 0.9, 0];
     let randomIndex = 0;
     let currentTime = 120_000;
     const market = createMarket([INITIAL_QUOTES[0]!], {
@@ -72,7 +72,7 @@ describe("market", () => {
         symbol: "AAAA",
         open: INITIAL_QUOTES[0]!.price,
         high: Math.max(...prices),
-        low: Math.min(...prices),
+        low: INITIAL_QUOTES[0]!.price,
         close: prices[2],
       },
     ]);
