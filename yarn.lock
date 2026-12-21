@@ -247,6 +247,7 @@ __metadata:
     "@types/node": "npm:^26.6.12"
     "@types/react": "npm:^19.3.4"
     "@types/react-dom": "npm:^19.3.0"
+    lightweight-charts: "npm:^5.4.0"
     next: "npm:^16.5.1"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
@@ -2982,6 +2983,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fancy-canvas@npm:2.1.0":
+  version: 2.1.0
+  resolution: "fancy-canvas@npm:2.1.0"
+  checksum: 10c0/2b863b1548214ac793a5104154be389dbca6847c53c8bda88e4309f14bcdb498f4da21e368b573f3ab5f458d3b47c3f0ef731a7b90c8264b23c1cf0bfc9d1da3
+  languageName: node
+  linkType: hard
+
 "fast-decode-uri-component@npm:^1.0.1":
   version: 1.0.1
   resolution: "fast-decode-uri-component@npm:1.0.1"
@@ -3544,6 +3552,15 @@ __metadata:
     lightningcss-win32-x64-msvc:
       optional: true
   checksum: 10c0/ce1f8279fbae636dbf37fa6e7385d5f98ed881d72af3362f24afbd4685e19c1fcdfecf17e5dd77f2ebee3d0c23ade276230d85842d07292229a2cffba8ff20a3
+  languageName: node
+  linkType: hard
+
+"lightweight-charts@npm:^5.4.0":
+  version: 5.4.0
+  resolution: "lightweight-charts@npm:5.4.0"
+  dependencies:
+    fancy-canvas: "npm:2.1.0"
+  checksum: 10c0/3822272ba7cf41f65f27da41ee374b0364c90151f2083ea4ca147ce5cee4ee016b4a89c4236dada5ed2ca123a7fbf03f8703dfac7244a8817a267c6a390cf5a4
   languageName: node
   linkType: hard
 

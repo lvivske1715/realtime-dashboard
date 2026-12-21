@@ -26,10 +26,17 @@ async function mockBackend(page: Page, onSocket?: (socket: WebSocketRoute) => vo
   await page.route("**/api/instruments", (route) => route.fulfill({ json: INSTRUMENT_NAMES }));
   await page.route("**/api/candles/*", (route) =>
     route.fulfill({
-      json: Array.from({ length: 30 }, (_, index) => ({
-        ts: NOW - (30 - index) * 60_000,
-        close: 40 + (index % 7),
-      })),
+      json: Array.from({ length: 30 }, (_, index) => {
+        const open = 40 + ((index + 6) % 7);
+        const close = 40 + (index % 7);
+        return {
+          ts: NOW - (30 - index) * 60_000,
+          open,
+          high: Math.max(open, close) + 0.5,
+          low: Math.min(open, close) - 0.5,
+          close,
+        };
+      }),
     }),
   );
 }
@@ -49,7 +56,7 @@ test("filters from the URL survive a page refresh", async ({ page }) => {
   await expect(
     page.getByRole("group", { name: "Row order" }).getByRole("button", { name: "Live" }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("img", { name: /^Price of BTC /u })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Candlestick chart of BTC /u })).toBeVisible();
   await expect(page.locator("tbody tr[class*='bg-accent-soft'] th")).toHaveText("BTC");
 });
 
@@ -62,7 +69,7 @@ test("invalid filters in the URL fall back to defaults", async ({ page }) => {
   await expect(
     page.getByRole("group", { name: "Row order" }).getByRole("button", { name: "Live" }),
   ).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("img", { name: /^Price of AAPL /u })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Candlestick chart of AAPL /u })).toBeVisible();
 });
 
 test("frozen order updates only after Re-sort", async ({ page }) => {

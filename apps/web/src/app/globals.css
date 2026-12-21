@@ -13,6 +13,7 @@
   --color-accent: #0b5cc4;
   --color-accent-soft: #f2f7fe;
   --color-accent-live: #f4f8fd;
+  --color-average-slow: #f47230;
   --color-up: #0c6b41;
   --color-up-strong: #12955a;
   --color-up-flash: #d4eedf;
@@ -27,30 +28,6 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-}
-
-@keyframes end-dot-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.45;
-  }
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-
-.end-dot-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: end-dot-pulse 1.6s ease-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .end-dot-pulse {
-    animation: none;
-    opacity: 0;
-  }
 }
 
 @keyframes live-order-dot-pulse {

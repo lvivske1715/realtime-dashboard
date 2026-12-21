@@ -9,17 +9,26 @@ import type { Database } from "./client";
 
 type CandlePointRow = {
   ts: Date;
+  open: number;
+  high: number;
+  low: number;
   close: number;
 };
 
 export async function loadRecentCandlePoints(db: Database, symbol: string): Promise<CandlePoint[]> {
   const { rows } = await db.execute<CandlePointRow>(sql`
-    SELECT c.ts AS "ts", c.close AS "close"
+    SELECT c.ts AS "ts", c.open AS "open", c.high AS "high", c.low AS "low", c.close AS "close"
     FROM candles c
     WHERE c.symbol = ${symbol} AND c.ts >= now() - interval '1 hour'
     ORDER BY c.ts
   `);
-  return rows.map((row) => ({ ts: new Date(row.ts).getTime(), close: Number(row.close) }));
+  return rows.map((row) => ({
+    ts: new Date(row.ts).getTime(),
+    open: Number(row.open),
+    high: Number(row.high),
+    low: Number(row.low),
+    close: Number(row.close),
+  }));
 }
 
 export async function saveCandles(pool: Pool, batch: ClosedCandlesBatch): Promise<void> {

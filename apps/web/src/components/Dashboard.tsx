@@ -48,7 +48,7 @@ export function Dashboard() {
   const instruments = useInstrumentNames();
   const pickedSymbol = filters.symbol || null;
   const { status, store } = usePriceStream(pickedSymbol);
-  const { seq, quotes } = useQuoteState(store);
+  const { seq, quotes, snapshotId } = useQuoteState(store);
   const symbolTicks = useTicks(store);
   const selectedSymbol =
     pickedSymbol !== null && store.getQuote(pickedSymbol)
@@ -114,6 +114,7 @@ export function Dashboard() {
           instrumentName={instrumentName}
           quote={selectedQuote}
           ticks={ticks}
+          snapshotId={snapshotId}
           panelMessage={panelMessage}
           isStale={isStale}
         />
