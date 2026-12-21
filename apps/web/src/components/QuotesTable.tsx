@@ -221,14 +221,23 @@ export function QuotesTable({
   const isLiveSort = filters.sortMode === "live";
   const { q, sort, dir } = filters;
 
-  const { visibleSymbols, orderComputedAt } = useMemo(() => {
+  const orderSnapshot = useMemo(() => {
     void snapshotId;
     void resortCount;
+    void q;
+    void sort;
+    void dir;
     return {
-      visibleSymbols: buildSymbolList(store.getState().quotes, { q, sort, dir }, instrumentNames),
+      quotes: store.getState().quotes,
       orderComputedAt: snapshotId === 0 ? null : Date.now(),
     };
-  }, [store, snapshotId, resortCount, q, sort, dir, instrumentNames]);
+  }, [store, snapshotId, resortCount, q, sort, dir]);
+  const { orderComputedAt } = orderSnapshot;
+
+  const visibleSymbols = useMemo(
+    () => buildSymbolList(orderSnapshot.quotes, { q, sort, dir }, instrumentNames),
+    [orderSnapshot, q, sort, dir, instrumentNames],
+  );
 
   const requestAnimatedResort = () => {
     shouldAnimateNextOrderRef.current = true;
