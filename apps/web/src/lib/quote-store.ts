@@ -1,5 +1,6 @@
 import type { DeltaMessage, Quote, SnapshotMessage } from "@dash/shared";
 import { MAX_LIVE_TICKS } from "../constants/quote-store.constants";
+import { buildTopMovers, EMPTY_TOP_MOVERS, updateTopMovers, type TopMovers } from "./top-movers";
 
 export type LiveTick = {
   ts: number;
@@ -17,7 +18,6 @@ export type QuoteStoreState = {
   seq: number | null;
   quotes: Quote[];
   snapshotId: number;
-  version: number;
 };
 
 export type QuoteStoreOptions = {
@@ -31,7 +31,7 @@ export type QuoteStore = ReturnType<typeof createQuoteStore>;
 export function createQuoteStore({
   requestFrame = (callback) => requestAnimationFrame(callback),
 }: QuoteStoreOptions = {}) {
-  let state: QuoteStoreState = { seq: null, quotes: [], snapshotId: 0, version: 0 };
+  let state: QuoteStoreState = { seq: null, quotes: [], snapshotId: 0 };
   let indexBySymbol = new Map<string, number>();
   let defaultSymbol: string | null = null;
   let pickedSymbol: string | null = null;
@@ -44,6 +44,8 @@ export function createQuoteStore({
   let tickPoints: LiveTick[] = [];
   let publishedTicks: SymbolTicks = NO_TICKS;
   let hasPendingTicks = false;
+
+  let topMovers: TopMovers = EMPTY_TOP_MOVERS;
 
   const listeners = new Set<Listener>();
   const listenersBySymbol = new Map<string, Set<Listener>>();
@@ -100,6 +102,7 @@ export function createQuoteStore({
 
     const quotes = state.quotes.slice();
     const changedSymbols = Array.from(pendingQuotes.keys());
+    const changedQuotes = Array.from(pendingQuotes.values());
     for (const [symbol, quote] of pendingQuotes) {
       const index = indexBySymbol.get(symbol);
       if (index === undefined) continue;
@@ -110,7 +113,12 @@ export function createQuoteStore({
       publishedTicks = { symbol: tickSymbol, points: tickPoints.slice() };
       hasPendingTicks = false;
     }
-    state = { ...state, seq: pendingSeq, quotes, version: state.version + 1 };
+    state = { ...state, seq: pendingSeq, quotes };
+    const gainers = updateTopMovers(topMovers.gainers, changedQuotes, quotes, "gainers");
+    const losers = updateTopMovers(topMovers.losers, changedQuotes, quotes, "losers");
+    if (gainers !== topMovers.gainers || losers !== topMovers.losers) {
+      topMovers = { gainers, losers };
+    }
 
     notifyGeneral();
     notifySymbols(changedSymbols);
@@ -121,11 +129,14 @@ export function createQuoteStore({
     indexBySymbol = new Map(message.quotes.map((quote, index) => [quote.symbol, index]));
     defaultSymbol = message.quotes[0]?.symbol ?? null;
     resetTicks(resolveTrackedSymbol());
+    topMovers = {
+      gainers: buildTopMovers(message.quotes, "gainers"),
+      losers: buildTopMovers(message.quotes, "losers"),
+    };
     state = {
       seq: message.seq,
       quotes: message.quotes,
       snapshotId: state.snapshotId + 1,
-      version: state.version + 1,
     };
     notifyGeneral();
     notifySymbols(Array.from(listenersBySymbol.keys()));
@@ -173,5 +184,6 @@ export function createQuoteStore({
       return index === undefined ? undefined : state.quotes[index];
     },
     getTicks: () => publishedTicks,
+    getTopMovers: () => topMovers,
   };
 }

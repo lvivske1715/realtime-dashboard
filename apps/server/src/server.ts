@@ -1,16 +1,18 @@
 import Fastify from "fastify";
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
-import type { CandlePoint, InstrumentName } from "@dash/shared";
+import type { CandlePoint, InstrumentName, MarketOverviewPoint } from "@dash/shared";
 import { createPriceStream, type PriceStreamOptions } from "./price-stream";
 import { candleRoutes } from "./routes/candle.routes";
 import { healthRoutes } from "./routes/health.routes";
 import { instrumentRoutes } from "./routes/instrument.routes";
+import { marketRoutes } from "./routes/market.routes";
 
 const WS_PATH = "/ws";
 
 export type ServerOptions = PriceStreamOptions & {
   loadCandlePoints: (symbol: string) => Promise<CandlePoint[]>;
+  loadMarketOverview: () => Promise<MarketOverviewPoint[]>;
   instrumentNames: InstrumentName[];
 };
 
@@ -25,7 +27,7 @@ function rejectUpgrade(socket: Duplex, status: string) {
 }
 
 export async function startServer(port: number, options: ServerOptions): Promise<AppServer> {
-  const { loadCandlePoints, instrumentNames, ...streamOptions } = options;
+  const { loadCandlePoints, loadMarketOverview, instrumentNames, ...streamOptions } = options;
   const app = Fastify();
   app.setErrorHandler((error, _req, reply) => {
     const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
@@ -37,6 +39,7 @@ export async function startServer(port: number, options: ServerOptions): Promise
   });
   app.register(healthRoutes);
   app.register(candleRoutes, { loadCandlePoints });
+  app.register(marketRoutes, { loadMarketOverview });
   app.register(instrumentRoutes, { instrumentNames });
   app.setNotFoundHandler(async (_req, reply) => reply.code(404).send({ error: "not_found" }));
 

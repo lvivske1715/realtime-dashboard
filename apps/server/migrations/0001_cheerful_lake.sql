@@ -1,0 +1,1 @@
+CREATE INDEX "candles_ts_idx" ON "candles" USING btree ("ts");

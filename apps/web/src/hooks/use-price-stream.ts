@@ -52,3 +52,7 @@ export function useQuote(store: QuoteStore, symbol: string | null) {
 export function useTicks(store: QuoteStore) {
   return useSyncExternalStore(store.subscribe, store.getTicks, store.getTicks);
 }
+
+export function useTopMovers(store: QuoteStore) {
+  return useSyncExternalStore(store.subscribe, store.getTopMovers, store.getTopMovers);
+}

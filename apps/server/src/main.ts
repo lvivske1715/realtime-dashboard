@@ -1,9 +1,15 @@
 import { performance } from "node:perf_hooks";
 import { loadConfig } from "./config";
 import { createDatabase } from "./db/client";
-import { deleteCandlesBefore, loadRecentCandlePoints, saveCandles } from "./db/candle.queries";
+import {
+  deleteCandlesBefore,
+  loadMarketOverview,
+  loadRecentCandlePoints,
+  saveCandles,
+} from "./db/candle.queries";
 import { loadInitialQuotes, loadInstrumentNames } from "./db/instrument.queries";
 import { createMarket } from "./market";
+import { createMarketHistory } from "./market-history";
 import { startServer } from "./server";
 
 const CANDLE_CLEANUP_INTERVAL_MS = 10 * 60_000;
@@ -20,17 +26,25 @@ console.log(
 
 const instrumentNames = await loadInstrumentNames(database.db);
 
-let lastSavedMinuteStart: number | null = null;
+const history = createMarketHistory({
+  saveCandles: (batch) => saveCandles(database.pool, batch),
+  loadRecentCandlePoints: (symbol) => loadRecentCandlePoints(database.db, symbol),
+  loadOverviewHistory: () => loadMarketOverview(database.db),
+  getOpenCandle: (symbol) => market.getOpenCandle(symbol),
+});
 
 const market = createMarket(initialQuotes, {
   quotesPerTick: config.quotesPerTick,
-  onCandlesClosed: async (batch) => {
-    await saveCandles(database.pool, batch);
-    lastSavedMinuteStart = Math.max(lastSavedMinuteStart ?? batch.minuteStart, batch.minuteStart);
-  },
+  onMinuteClosed: history.addMinutePoint,
+  onCandlesClosed: history.addClosedCandles,
+});
+
+history.loadMarketOverview().catch((error) => {
+  console.error("failed to load market overview history", error);
 });
 
 const candleCleanupTimer = setInterval(() => {
+  const lastSavedMinuteStart = history.getLastSavedMinuteStart();
   if (lastSavedMinuteStart === null) return;
   const cutoff = new Date(
     lastSavedMinuteStart - config.candleRetentionHours * MILLISECONDS_PER_HOUR,
@@ -42,11 +56,8 @@ const candleCleanupTimer = setInterval(() => {
 const server = await startServer(config.port, {
   market,
   tickIntervalMs: config.tickIntervalMs,
-  loadCandlePoints: async (symbol) => {
-    const points = await loadRecentCandlePoints(database.db, symbol);
-    const openCandle = market.getOpenCandle(symbol);
-    return openCandle ? [...points, openCandle] : points;
-  },
+  loadCandlePoints: history.loadCandlePoints,
+  loadMarketOverview: history.loadMarketOverview,
   instrumentNames,
 });
 console.log(`server listening on :${server.port}`);

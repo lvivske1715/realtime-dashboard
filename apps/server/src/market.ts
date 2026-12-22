@@ -1,7 +1,9 @@
 import {
+  computeMarketPoint,
   getMinuteStart,
   type CandlePoint,
   type DeltaMessage,
+  type MarketOverviewPoint,
   type Quote,
   type SnapshotMessage,
 } from "@dash/shared";
@@ -31,6 +33,7 @@ export type MarketOptions = {
   random?: () => number;
   now?: () => number;
   onCandlesClosed?: (batch: ClosedCandlesBatch) => void | Promise<void>;
+  onMinuteClosed?: (point: MarketOverviewPoint) => void;
 };
 
 export type Market = {
@@ -49,7 +52,7 @@ function roundToFourDecimals(value: number): number {
 }
 
 export function createMarket(initialQuotes: InitialQuote[], options: MarketOptions): Market {
-  const { random = Math.random, now: getNow = Date.now, onCandlesClosed } = options;
+  const { random = Math.random, now: getNow = Date.now, onCandlesClosed, onMinuteClosed } = options;
   const instrumentCount = initialQuotes.length;
   const quotesPerTick = Math.min(options.quotesPerTick, instrumentCount);
   const startedAt = getNow();
@@ -79,6 +82,10 @@ export function createMarket(initialQuotes: InitialQuote[], options: MarketOptio
   }
 
   function closeCurrentMinute(): void {
+    if (onMinuteClosed) {
+      const point = computeMarketPoint(quotes, currentMinuteStart);
+      if (point) onMinuteClosed(point);
+    }
     if (onCandlesClosed) {
       const candles: ClosedCandle[] = [];
       for (let index = 0; index < instrumentCount; index += 1) {

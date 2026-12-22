@@ -343,8 +343,14 @@ function summarizeFrames(traceEvents: TraceEvent[]) {
 }
 
 async function scrollQuotesTable(page: Page, cdp: CDPSession): Promise<void> {
-  const tableBox = await page.getByRole("region", { name: "Quotes table" }).boundingBox();
+  const scrollContainer = page
+    .getByRole("region", { name: "Quotes table" })
+    .locator("div:has(> table)");
+  await scrollContainer.scrollIntoViewIfNeeded();
+  const tableBox = await scrollContainer.boundingBox();
   if (!tableBox) throw new Error("quotes table is not visible");
+  const readScrollTop = () => scrollContainer.evaluate((element) => element.scrollTop);
+  const scrollTopBefore = await readScrollTop();
   const viewportHeight = page.viewportSize()?.height ?? 720;
   const visibleTop = Math.max(tableBox.y, 0);
   const visibleBottom = Math.min(tableBox.y + tableBox.height, viewportHeight);
@@ -365,6 +371,12 @@ async function scrollQuotesTable(page: Page, cdp: CDPSession): Promise<void> {
       await page.mouse.wheel(0, 200);
       await page.waitForTimeout(16);
     }
+  }
+  const scrolledPx = (await readScrollTop()) - scrollTopBefore;
+  if (scrolledPx < SCROLL_DISTANCE_PX / 2) {
+    throw new Error(
+      `quotes table scrolled ${scrolledPx} px, expected at least ${SCROLL_DISTANCE_PX / 2} px`,
+    );
   }
 }
 
