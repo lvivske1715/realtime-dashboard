@@ -8,7 +8,7 @@ Table filters, sorting and the selected symbol live in the URL and survive a pag
 
 ## Demo
 
-[![Market dashboard with live charts, the quotes table and the top 10 gainers](docs/recordings/dashboard-demo.png)](docs/recordings/dashboard-demo.mp4)
+https://github.com/user-attachments/assets/3ba3f853-6fa0-4179-8cba-a99a039130e6
 
 ## What the charts show
 
@@ -43,6 +43,8 @@ yarn db:migrate
 yarn db:seed
 yarn dev
 ```
+
+Then open http://localhost:3200.
 
 ## Scripts
 
