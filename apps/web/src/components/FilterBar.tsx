@@ -1,6 +1,6 @@
 "use client";
 
-import { buildQueryString, type Filters, type SortKey } from "@/lib/filters";
+import { type Filters, type SortKey } from "@/lib/filters";
 import { formatClockMilliseconds, formatWholeNumber } from "@/lib/format";
 import {
   DIRECTION_OPTIONS,
@@ -34,26 +34,20 @@ export function FilterBar({
   onFiltersChange,
   onFiltersReset,
 }: FilterBarProps) {
-  const query = buildQueryString(filters);
   const isLiveSort = filters.sortMode === "live";
   const isSymbolSort = filters.sort === "symbol";
   const canResort = !isSymbolSort && !isLiveSort && orderComputedAt !== null;
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3.5">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="text-sm font-semibold">Quotes</h2>
-          <p className="text-xs text-muted" aria-live="polite">
-            <strong className="font-mono font-semibold text-fg">
-              {formatWholeNumber(matchCount)}
-            </strong>{" "}
-            of {formatWholeNumber(totalCount)} match
-          </p>
-        </div>
-        <span className="max-w-[320px] truncate rounded-md bg-divider px-2 py-1 font-mono text-xs text-muted">
-          {query ? `?${query}` : "no filters"}
-        </span>
+      <div className="flex items-baseline gap-2.5 px-4 pt-3.5">
+        <h2 className="text-sm font-semibold">Quotes</h2>
+        <p className="text-xs text-muted" aria-live="polite">
+          <strong className="font-mono font-semibold text-fg">
+            {formatWholeNumber(matchCount)}
+          </strong>{" "}
+          of {formatWholeNumber(totalCount)} match
+        </p>
       </div>
       <div
         role="search"
@@ -105,85 +99,67 @@ export function FilterBar({
             ))}
           </select>
         </label>
-        <div className="flex flex-col gap-1.5">
-          <span id="sort-order-label" className={FIELD_LABEL}>
-            Order
-          </span>
-          <div
-            role="group"
-            aria-labelledby="sort-order-label"
-            className="flex h-10 items-center gap-0.5 rounded-lg bg-divider p-[3px]"
-          >
-            {DIRECTION_OPTIONS.map((option) => {
-              const isActive = filters.dir === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => onFiltersChange({ dir: option.value })}
-                  className={`h-8 rounded-md px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-accent ${
-                    isActive
-                      ? "bg-panel font-semibold text-fg shadow-[0_1px_2px_rgba(17,24,39,0.08)]"
-                      : "font-medium text-muted"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span id="row-order-label" className={FIELD_LABEL}>
-            Row order
-          </span>
-          <div
-            role="group"
-            aria-labelledby="row-order-label"
-            className={`flex h-10 items-center gap-0.5 rounded-lg bg-divider p-[3px] ${
-              isSymbolSort ? "opacity-50" : ""
-            }`}
-          >
-            <button
-              type="button"
-              aria-pressed={isLiveSort}
-              disabled={isSymbolSort}
-              title={isSymbolSort ? SYMBOL_ORDER_HINT : "Rows move as prices change"}
-              onClick={() => onFiltersChange({ sortMode: "live" })}
-              className={`${ROW_ORDER_BUTTON} ${isLiveSort ? ROW_ORDER_ACTIVE : ROW_ORDER_INACTIVE}`}
-            >
-              <span
-                aria-hidden="true"
-                className={`size-[7px] rounded-full ${
-                  isLiveSort ? "live-order-dot bg-up-strong" : "bg-[#9aa3af]"
+        <div
+          role="group"
+          aria-label="Order"
+          className="flex h-10 items-center gap-0.5 rounded-lg bg-divider p-[3px]"
+        >
+          {DIRECTION_OPTIONS.map((option) => {
+            const isActive = filters.dir === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => onFiltersChange({ dir: option.value })}
+                className={`h-8 rounded-md px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-accent ${
+                  isActive
+                    ? "bg-panel font-semibold text-fg shadow-[0_1px_2px_rgba(17,24,39,0.08)]"
+                    : "font-medium text-muted"
                 }`}
-              />
-              Live
-            </button>
-            <button
-              type="button"
-              aria-pressed={!isLiveSort}
-              disabled={isSymbolSort}
-              title={
-                isSymbolSort ? SYMBOL_ORDER_HINT : "Rows keep their place; prices still update"
-              }
-              onClick={() => onFiltersChange({ sortMode: "freeze" })}
-              className={`${ROW_ORDER_BUTTON} ${!isLiveSort ? ROW_ORDER_ACTIVE : ROW_ORDER_INACTIVE}`}
-            >
-              <svg
-                width={12}
-                height={12}
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
               >
-                <rect x={6} y={4} width={4} height={16} rx={1} />
-                <rect x={14} y={4} width={4} height={16} rx={1} />
-              </svg>
-              Frozen
-            </button>
-          </div>
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          role="group"
+          aria-label="Row order"
+          className={`flex h-10 items-center gap-0.5 rounded-lg bg-divider p-[3px] ${
+            isSymbolSort ? "opacity-50" : ""
+          }`}
+        >
+          <button
+            type="button"
+            aria-pressed={isLiveSort}
+            disabled={isSymbolSort}
+            title={isSymbolSort ? SYMBOL_ORDER_HINT : "Rows move as prices change"}
+            onClick={() => onFiltersChange({ sortMode: "live" })}
+            className={`${ROW_ORDER_BUTTON} ${isLiveSort ? ROW_ORDER_ACTIVE : ROW_ORDER_INACTIVE}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-[7px] rounded-full ${
+                isLiveSort ? "live-order-dot bg-up-strong" : "bg-[#9aa3af]"
+              }`}
+            />
+            Live
+          </button>
+          <button
+            type="button"
+            aria-pressed={!isLiveSort}
+            disabled={isSymbolSort}
+            title={isSymbolSort ? SYMBOL_ORDER_HINT : "Rows keep their place; prices still update"}
+            onClick={() => onFiltersChange({ sortMode: "freeze" })}
+            className={`${ROW_ORDER_BUTTON} ${!isLiveSort ? ROW_ORDER_ACTIVE : ROW_ORDER_INACTIVE}`}
+          >
+            <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x={6} y={4} width={4} height={16} rx={1} />
+              <rect x={14} y={4} width={4} height={16} rx={1} />
+            </svg>
+            Frozen
+          </button>
         </div>
         {canResort && (
           <div className="flex flex-col gap-1.5">

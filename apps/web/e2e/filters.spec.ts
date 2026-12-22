@@ -24,6 +24,17 @@ async function mockBackend(page: Page, onSocket?: (socket: WebSocketRoute) => vo
     onSocket?.(socket);
   });
   await page.route("**/api/instruments", (route) => route.fulfill({ json: INSTRUMENT_NAMES }));
+  await page.route("**/api/market/overview", (route) =>
+    route.fulfill({
+      json: Array.from({ length: 30 }, (_, index) => ({
+        ts: NOW - (30 - index) * 60_000,
+        averageChange: (index % 7) / 10 - 0.3,
+        advancers: 40 + (index % 5),
+        decliners: 60 - (index % 5),
+        instrumentCount: 100,
+      })),
+    }),
+  );
   await page.route("**/api/candles/*", (route) =>
     route.fulfill({
       json: Array.from({ length: 30 }, (_, index) => {
@@ -94,4 +105,26 @@ test("frozen order updates only after Re-sort", async ({ page }) => {
 
   await page.getByRole("button", { name: "Re-sort" }).click();
   await expect(getRowSymbols(page)).toHaveText(["MSFT", "BTCX", "BTC", "ETH", "AAPL"]);
+});
+
+test("instrument names appear after a failed request is retried", async ({ page }) => {
+  await mockBackend(page);
+  let shouldFailInstruments = true;
+  await page.route("**/api/instruments", (route) =>
+    shouldFailInstruments
+      ? route.fulfill({ status: 500, json: { error: "internal_error" } })
+      : route.fulfill({ json: INSTRUMENT_NAMES }),
+  );
+  await page.goto("/");
+
+  const failureMessage = page.getByText(
+    "Instrument names could not be loaded. Retrying automatically.",
+  );
+  await expect(failureMessage).toBeVisible();
+  shouldFailInstruments = false;
+
+  await expect(page.locator("tbody tr[data-symbol='AAPL']")).toContainText("Apple", {
+    timeout: 15_000,
+  });
+  await expect(failureMessage).toBeHidden();
 });

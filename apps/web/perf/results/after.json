@@ -1,0 +1,223 @@
+{
+  "label": "after",
+  "environment": {
+    "timestamp": "2026-12-21T14:38:30.572Z",
+    "os": "Darwin 24.6.0 (darwin arm64)",
+    "cpuModel": "Apple M1",
+    "cpuCores": 8,
+    "totalMemoryGb": 16,
+    "chromeVersion": "160.0.8195.19",
+    "displayRefreshRateHz": 59.9,
+    "mode": "headed",
+    "cpuThrottleRate": 1,
+    "loadProfile": {
+      "tickIntervalMs": 100,
+      "quotesPerTick": 1000
+    },
+    "runsPerScenario": 5,
+    "warmupRuns": 1
+  },
+  "scenarios": {
+    "load": {
+      "status": "completed",
+      "runs": [
+        {
+          "firstDataMs": 200.7000000178814,
+          "firstRowsMs": 289.90000000596046
+        },
+        {
+          "firstDataMs": 226.39999997615814,
+          "firstRowsMs": 315
+        },
+        {
+          "firstDataMs": 225.19999998807907,
+          "firstRowsMs": 317.5
+        },
+        {
+          "firstDataMs": 223.7000000178814,
+          "firstRowsMs": 322.10000002384186
+        },
+        {
+          "firstDataMs": 210.2000000178814,
+          "firstRowsMs": 300.30000001192093
+        }
+      ],
+      "median": {
+        "firstDataMs": 223.7,
+        "firstRowsMs": 315
+      }
+    },
+    "stream": {
+      "status": "completed",
+      "runs": [
+        {
+          "reactCommits": 109,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "scriptSeconds": 1.181297,
+          "taskSeconds": 1.5791429999999997
+        },
+        {
+          "reactCommits": 110,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "scriptSeconds": 1.183236,
+          "taskSeconds": 1.571672
+        },
+        {
+          "reactCommits": 109,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "scriptSeconds": 1.0898649999999999,
+          "taskSeconds": 1.447752
+        },
+        {
+          "reactCommits": 109,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "scriptSeconds": 1.132143,
+          "taskSeconds": 1.511554
+        },
+        {
+          "reactCommits": 112,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "scriptSeconds": 1.0205570000000002,
+          "taskSeconds": 1.360176
+        }
+      ],
+      "median": {
+        "reactCommits": 109,
+        "longAnimationFrameCount": 0,
+        "longAnimationFrameBlockingMs": 0,
+        "longTaskCount": 0,
+        "longTaskBlockingMs": 0,
+        "scriptSeconds": 1.132,
+        "taskSeconds": 1.512
+      }
+    },
+    "scroll": {
+      "status": "completed",
+      "runs": [
+        {
+          "smoothTraceFrames": 71,
+          "smoothDroppedFrames": 0,
+          "smoothPartialFrames": 71,
+          "smoothDroppedOrPartialPercent": 100,
+          "allTraceFrames": 1138,
+          "allDroppedOrPartialPercent": 6.414762741652021,
+          "rafFps": 59.85627217320113,
+          "rafMedianIntervalMs": 16.699999999999818,
+          "rafMissedFrames": 1,
+          "reactCommits": 630,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "jsHeapUsedMb": 30.925983428955078,
+          "domNodes": 1220
+        },
+        {
+          "smoothTraceFrames": 68,
+          "smoothDroppedFrames": 0,
+          "smoothPartialFrames": 68,
+          "smoothDroppedOrPartialPercent": 100,
+          "allTraceFrames": 1141,
+          "allDroppedOrPartialPercent": 6.134969325153374,
+          "rafFps": 59.807307762225044,
+          "rafMedianIntervalMs": 16.699999999999818,
+          "rafMissedFrames": 1,
+          "reactCommits": 631,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "jsHeapUsedMb": 29.71857452392578,
+          "domNodes": 1220
+        },
+        {
+          "smoothTraceFrames": 73,
+          "smoothDroppedFrames": 0,
+          "smoothPartialFrames": 73,
+          "smoothDroppedOrPartialPercent": 100,
+          "allTraceFrames": 1136,
+          "allDroppedOrPartialPercent": 6.426056338028169,
+          "rafFps": 59.833694866232825,
+          "rafMedianIntervalMs": 16.699999999999818,
+          "rafMissedFrames": 1,
+          "reactCommits": 631,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "jsHeapUsedMb": 29.71282958984375,
+          "domNodes": 1220
+        },
+        {
+          "smoothTraceFrames": 66,
+          "smoothDroppedFrames": 0,
+          "smoothPartialFrames": 66,
+          "smoothDroppedOrPartialPercent": 100,
+          "allTraceFrames": 1144,
+          "allDroppedOrPartialPercent": 5.856643356643357,
+          "rafFps": 59.67302452316076,
+          "rafMedianIntervalMs": 16.699999999999818,
+          "rafMissedFrames": 2,
+          "reactCommits": 632,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "jsHeapUsedMb": 29.717548370361328,
+          "domNodes": 1220
+        },
+        {
+          "smoothTraceFrames": 67,
+          "smoothDroppedFrames": 0,
+          "smoothPartialFrames": 67,
+          "smoothDroppedOrPartialPercent": 100,
+          "allTraceFrames": 1141,
+          "allDroppedOrPartialPercent": 5.872042068361087,
+          "rafFps": 59.96184246388662,
+          "rafMedianIntervalMs": 16.69999999999891,
+          "rafMissedFrames": 0,
+          "reactCommits": 631,
+          "longAnimationFrameCount": 0,
+          "longAnimationFrameBlockingMs": 0,
+          "longTaskCount": 0,
+          "longTaskBlockingMs": 0,
+          "jsHeapUsedMb": 29.779666900634766,
+          "domNodes": 1220
+        }
+      ],
+      "median": {
+        "smoothTraceFrames": 68,
+        "smoothDroppedFrames": 0,
+        "smoothPartialFrames": 68,
+        "smoothDroppedOrPartialPercent": 100,
+        "allTraceFrames": 1141,
+        "allDroppedOrPartialPercent": 6.135,
+        "rafFps": 59.834,
+        "rafMedianIntervalMs": 16.7,
+        "rafMissedFrames": 1,
+        "reactCommits": 631,
+        "longAnimationFrameCount": 0,
+        "longAnimationFrameBlockingMs": 0,
+        "longTaskCount": 0,
+        "longTaskBlockingMs": 0,
+        "jsHeapUsedMb": 29.719,
+        "domNodes": 1220
+      }
+    }
+  }
+}

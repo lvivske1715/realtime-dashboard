@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { InstrumentName } from "@dash/shared";
 import { usePriceStream, useQuote, useQuoteState, useTicks } from "@/hooks/use-price-stream";
+import { useMarketOverview } from "@/hooks/use-market-overview";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import type { LiveTick } from "@/lib/quote-store";
-import { formatWholeNumber } from "@/lib/format";
+import { INSTRUMENT_NAMES_RETRY_DELAY_MS } from "@/constants/quotes-table.constants";
 import { ChangeHistogram } from "./ChangeHistogram";
 import { ConnectionStatus } from "./ConnectionStatus";
+import { MarketBreadthChart, MarketIndexChart } from "./MarketOverviewCharts";
 import { PriceChart } from "./PriceChart";
 import { QuotesTable } from "./QuotesTable";
+import { TopMovers } from "./TopMovers";
 
 type InstrumentNamesState = {
   names: Map<string, string> | null;
@@ -21,21 +24,32 @@ function useInstrumentNames(): InstrumentNamesState {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/instruments", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`instruments request failed with ${response.status}`);
-        return response.json() as Promise<InstrumentName[]>;
-      })
-      .then((instruments) =>
-        setState({
-          names: new Map(instruments.map((instrument) => [instrument.symbol, instrument.name])),
-          hasFailed: false,
-        }),
-      )
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ names: null, hasFailed: true });
-      });
-    return () => controller.abort();
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const loadInstrumentNames = () => {
+      fetch("/api/instruments", { signal: controller.signal })
+        .then((response) => {
+          if (!response.ok) throw new Error(`instruments request failed with ${response.status}`);
+          return response.json() as Promise<InstrumentName[]>;
+        })
+        .then((instruments) =>
+          setState({
+            names: new Map(instruments.map((instrument) => [instrument.symbol, instrument.name])),
+            hasFailed: false,
+          }),
+        )
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setState({ names: null, hasFailed: true });
+          retryTimer = setTimeout(loadInstrumentNames, INSTRUMENT_NAMES_RETRY_DELAY_MS);
+        });
+    };
+    loadInstrumentNames();
+
+    return () => {
+      controller.abort();
+      clearTimeout(retryTimer);
+    };
   }, []);
 
   return state;
@@ -49,6 +63,11 @@ export function Dashboard() {
   const pickedSymbol = filters.symbol || null;
   const { status, store } = usePriceStream(pickedSymbol);
   const { seq, quotes, snapshotId } = useQuoteState(store);
+  const marketOverview = useMarketOverview(snapshotId);
+  const handleSymbolSelect = useCallback(
+    (symbol: string) => updateFilters({ symbol }),
+    [updateFilters],
+  );
   const symbolTicks = useTicks(store);
   const selectedSymbol =
     pickedSymbol !== null && store.getQuote(pickedSymbol)
@@ -93,20 +112,9 @@ export function Dashboard() {
               strokeLinejoin="round"
             />
           </svg>
-          <div>
-            <h1 className="text-lg font-semibold leading-tight">Market dashboard</h1>
-            <p className="text-xs font-medium text-muted">
-              Real-time quotes
-              {hasSnapshot && ` · ${formatWholeNumber(quotes.length)} instruments`}
-            </p>
-          </div>
+          <h1 className="text-lg font-semibold leading-tight">Market dashboard</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <ConnectionStatus status={status} />
-          <span className="inline-flex h-8 items-center rounded-full border border-border bg-panel px-3 font-mono text-xs text-muted">
-            seq {seq ?? "—"}
-          </span>
-        </div>
+        <ConnectionStatus status={status} />
       </header>
       <div className="flex flex-wrap gap-4">
         <PriceChart
@@ -125,17 +133,41 @@ export function Dashboard() {
           isStale={isStale}
         />
       </div>
-      <QuotesTable
-        store={store}
-        instrumentNames={instruments.names}
-        hasInstrumentNamesFailed={instruments.hasFailed}
-        selectedSymbol={selectedSymbol}
-        panelMessage={panelMessage}
-        isStale={isStale}
-        filters={filters}
-        onFiltersChange={updateFilters}
-        onFiltersReset={resetFilters}
-      />
+      <div className="flex flex-wrap gap-4">
+        <MarketIndexChart
+          store={store}
+          overview={marketOverview}
+          panelMessage={panelMessage}
+          isStale={isStale}
+        />
+        <MarketBreadthChart
+          store={store}
+          overview={marketOverview}
+          panelMessage={panelMessage}
+          isStale={isStale}
+        />
+      </div>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-[999_1_720px]">
+          <QuotesTable
+            store={store}
+            instrumentNames={instruments.names}
+            hasInstrumentNamesFailed={instruments.hasFailed}
+            selectedSymbol={selectedSymbol}
+            panelMessage={panelMessage}
+            isStale={isStale}
+            filters={filters}
+            onFiltersChange={updateFilters}
+            onFiltersReset={resetFilters}
+          />
+        </div>
+        <TopMovers
+          store={store}
+          instrumentNames={instruments.names}
+          isStale={isStale}
+          onSymbolSelect={handleSymbolSelect}
+        />
+      </div>
     </div>
   );
 }

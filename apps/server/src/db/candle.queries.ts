@@ -3,7 +3,7 @@ import { pipeline } from "node:stream/promises";
 import { sql } from "drizzle-orm";
 import type { Pool } from "pg";
 import { from as copyFrom } from "pg-copy-streams";
-import type { CandlePoint } from "@dash/shared";
+import type { CandlePoint, MarketOverviewPoint } from "@dash/shared";
 import type { ClosedCandlesBatch } from "../market";
 import type { Database } from "./client";
 
@@ -31,6 +31,43 @@ export async function loadRecentCandlePoints(db: Database, symbol: string): Prom
   }));
 }
 
+type MarketOverviewRow = {
+  ts: Date;
+  average_change: number;
+  advancers: string | number;
+  decliners: string | number;
+  instrument_count: string | number;
+};
+
+export async function loadMarketOverview(db: Database): Promise<MarketOverviewPoint[]> {
+  const { rows } = await db.execute<MarketOverviewRow>(sql`
+    WITH windowed AS (
+      SELECT
+        c.ts,
+        c.close,
+        first_value(c.open) OVER (PARTITION BY c.symbol ORDER BY c.ts) AS base
+      FROM candles c
+      WHERE c.ts >= now() - interval '1 hour'
+    )
+    SELECT
+      w.ts AS "ts",
+      avg((w.close - w.base) / w.base * 100) AS "average_change",
+      count(*) FILTER (WHERE w.close > w.base) AS "advancers",
+      count(*) FILTER (WHERE w.close < w.base) AS "decliners",
+      count(*) AS "instrument_count"
+    FROM windowed w
+    GROUP BY w.ts
+    ORDER BY w.ts
+  `);
+  return rows.map((row) => ({
+    ts: new Date(row.ts).getTime(),
+    averageChange: Number(row.average_change),
+    advancers: Number(row.advancers),
+    decliners: Number(row.decliners),
+    instrumentCount: Number(row.instrument_count),
+  }));
+}
+
 export async function saveCandles(pool: Pool, batch: ClosedCandlesBatch): Promise<void> {
   const timestamp = new Date(batch.minuteStart).toISOString();
   const rows = batch.candles
@@ -45,9 +82,11 @@ export async function saveCandles(pool: Pool, batch: ClosedCandlesBatch): Promis
       copyFrom("COPY candles (symbol, ts, open, high, low, close) FROM STDIN"),
     );
     await pipeline(Readable.from([rows]), copyStream);
-  } finally {
-    client.release();
+  } catch (error) {
+    client.release(error instanceof Error ? error : true);
+    throw error;
   }
+  client.release();
 }
 
 export async function deleteCandlesBefore(db: Database, cutoff: Date): Promise<void> {

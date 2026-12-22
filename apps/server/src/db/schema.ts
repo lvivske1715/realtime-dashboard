@@ -1,4 +1,12 @@
-import { bigint, doublePrecision, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  doublePrecision,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 export const instruments = pgTable("instruments", {
   symbol: text("symbol").primaryKey(),
@@ -19,5 +27,8 @@ export const candles = pgTable(
     low: doublePrecision("low").notNull(),
     close: doublePrecision("close").notNull(),
   },
-  (table) => [primaryKey({ columns: [table.symbol, table.ts] })],
+  (table) => [
+    primaryKey({ columns: [table.symbol, table.ts] }),
+    index("candles_ts_idx").on(table.ts),
+  ],
 );

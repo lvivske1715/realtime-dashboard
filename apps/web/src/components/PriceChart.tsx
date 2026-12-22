@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CandlestickSeries,
-  ColorType,
   LineSeries,
-  createChart,
   type CandlestickData,
   type IChartApi,
   type ISeriesApi,
@@ -15,15 +13,13 @@ import {
 } from "lightweight-charts";
 import type { CandlePoint, Quote } from "@dash/shared";
 import type { LiveTick } from "@/lib/quote-store";
+import { createThemedChart, readCssColor, toChartTime } from "@/lib/chart-theme";
 import { applyTickToCandles, calculateMovingAverage } from "@/lib/live-candles";
 import { formatPrice, formatSignedPercent, getChangeTextClass } from "@/lib/format";
 import {
-  AXIS_FONT_SIZE_PX,
   CANDLES_RETRY_DELAY_MS,
   CHART_HEIGHT_PX,
-  MILLISECONDS_PER_SECOND,
   MOVING_AVERAGES,
-  SECONDS_PER_MINUTE,
 } from "@/constants/price-chart.constants";
 
 type PriceChartProps = {
@@ -94,11 +90,6 @@ function useCandlePoints(symbol: string | null, snapshotId: number) {
   return candles?.symbol === symbol ? candles : null;
 }
 
-function toChartTime(timestamp: number): UTCTimestamp {
-  const offsetSeconds = new Date(timestamp).getTimezoneOffset() * SECONDS_PER_MINUTE;
-  return (timestamp / MILLISECONDS_PER_SECOND - offsetSeconds) as UTCTimestamp;
-}
-
 function toCandlestickData(candle: CandlePoint): CandlestickData<UTCTimestamp> {
   return {
     time: toChartTime(candle.ts),
@@ -125,10 +116,6 @@ function buildAverageData(candles: CandlePoint[], period: number): LineData<UTCT
   return points;
 }
 
-function readCssColor(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
-
 function setChartCandles(chartApi: CandleChartApi, candles: CandlePoint[]): void {
   chartApi.candleSeries.setData(candles.map(toCandlestickData));
   MOVING_AVERAGES.forEach(({ period }, averageIndex) =>
@@ -137,24 +124,10 @@ function setChartCandles(chartApi: CandleChartApi, candles: CandlePoint[]): void
 }
 
 function createCandleChart(container: HTMLElement): CandleChartApi {
-  const mutedColor = readCssColor("--color-muted");
-  const gridColor = readCssColor("--color-divider");
-  const borderColor = readCssColor("--color-border");
   const upColor = readCssColor("--color-up-strong");
   const downColor = readCssColor("--color-down-strong");
 
-  const chart = createChart(container, {
-    autoSize: true,
-    layout: {
-      background: { type: ColorType.Solid, color: readCssColor("--color-panel") },
-      textColor: mutedColor,
-      fontFamily: getComputedStyle(container).fontFamily,
-      fontSize: AXIS_FONT_SIZE_PX,
-    },
-    grid: { vertLines: { color: gridColor }, horzLines: { color: gridColor } },
-    rightPriceScale: { borderColor },
-    timeScale: { borderColor, timeVisible: true, secondsVisible: false },
-  });
+  const chart = createThemedChart(container, CHART_HEIGHT_PX);
   const candleSeries = chart.addSeries(CandlestickSeries, {
     upColor,
     downColor,

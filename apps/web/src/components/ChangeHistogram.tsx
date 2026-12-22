@@ -138,7 +138,8 @@ export function ChangeHistogram({
           <div>
             <h2 className="text-sm font-semibold">Change distribution</h2>
             <p className="text-xs font-medium text-muted">
-              % change, all {formatWholeNumber(quotes.length)} instruments · live
+              % change since the server-start baseline, all {formatWholeNumber(quotes.length)}{" "}
+              instruments · live
             </p>
           </div>
           <span className="rounded-full bg-divider px-2 py-1 font-mono text-xs text-muted">

@@ -305,7 +305,7 @@ export function QuotesTable({
       />
       {hasInstrumentNamesFailed && (
         <p className="border-b border-border px-4 py-2 text-xs text-down">
-          Instrument names could not be loaded. The Name column is empty.
+          Instrument names could not be loaded. Retrying automatically.
         </p>
       )}
       {panelMessage ? (

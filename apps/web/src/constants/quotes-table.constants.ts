@@ -6,6 +6,7 @@ export const COLUMN_COUNT = 6;
 export const HEADER_ROW_COUNT = 1;
 export const RESORT_INTERVAL_MS = 3_000;
 export const SCROLL_IDLE_MS = 1_000;
+export const INSTRUMENT_NAMES_RETRY_DELAY_MS = 10_000;
 export const ROW_ANIMATION_MS = 300;
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "symbol", label: "Symbol" },

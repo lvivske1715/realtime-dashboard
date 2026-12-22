@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3200",
-    "build": "next build",
-    "start": "next start --port 3200",
+    "dev": "node --env-file-if-exists=../../.env $(yarn bin next) dev --port 3200",
+    "build": "node --env-file-if-exists=../../.env $(yarn bin next) build",
+    "start": "node --env-file-if-exists=../../.env $(yarn bin next) start --port 3200",
     "typecheck": "next typegen && tsc -p tsconfig.json",
     "test:e2e": "playwright test",
     "perf": "playwright test --config playwright.perf.config.ts"

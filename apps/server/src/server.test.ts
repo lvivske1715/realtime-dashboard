@@ -6,6 +6,7 @@ import { startServer, type AppServer } from "./server";
 
 describe("server", () => {
   let server: AppServer;
+  let shouldFailMarketOverview = false;
 
   beforeAll(async () => {
     const market = createMarket(
@@ -28,6 +29,10 @@ describe("server", () => {
           : symbol === "FAIL"
             ? Promise.reject(new Error("Failed query: SELECT secret"))
             : [],
+      loadMarketOverview: async () => {
+        if (shouldFailMarketOverview) throw new Error("Failed query: SELECT secret");
+        return [{ ts: 1000, averageChange: 0.5, advancers: 2, decliners: 1, instrumentCount: 3 }];
+      },
       instrumentNames: [{ symbol: "AAAA", name: "Alpha" }],
     });
   });
@@ -65,6 +70,22 @@ describe("server", () => {
 
   it("hides internal errors behind a generic 500", async () => {
     const res = await fetch(`http://localhost:${server.port}/candles/FAIL`);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "internal_error" });
+  });
+
+  it("returns the market overview series from the loader", async () => {
+    const res = await fetch(`http://localhost:${server.port}/market/overview`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      { ts: 1000, averageChange: 0.5, advancers: 2, decliners: 1, instrumentCount: 3 },
+    ]);
+  });
+
+  it("hides market overview loader failures behind a generic 500", async () => {
+    shouldFailMarketOverview = true;
+    const res = await fetch(`http://localhost:${server.port}/market/overview`);
+    shouldFailMarketOverview = false;
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "internal_error" });
   });
