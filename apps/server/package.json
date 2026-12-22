@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
-    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/main.js --external:fastify --external:ws --external:zod",
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/main.js --external:fastify --external:ws --external:zod --external:pg --external:pg-copy-streams --external:drizzle-orm",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
+    "db:seed": "tsx --env-file-if-exists=../../.env src/db/seed.ts",
     "db:migrate": "node --env-file-if-exists=../../.env $(yarn bin drizzle-kit) migrate",
     "db:studio": "node --env-file-if-exists=../../.env $(yarn bin drizzle-kit) studio"
   },
@@ -17,12 +18,14 @@
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",
     "pg": "^8.23.1",
+    "pg-copy-streams": "^7.0.0",
     "ws": "^8.23.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/pg-copy-streams": "^1.2.5",
     "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",

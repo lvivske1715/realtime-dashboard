@@ -1,12 +1,50 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0d1117;
-  --color-panel: #131922;
-  --color-border: #232c38;
-  --color-fg: #e6edf3;
-  --color-muted: #8b98a8;
-  --color-up: #2fbf71;
-  --color-down: #f0564a;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #f5f6f8;
+  --color-panel: #ffffff;
+  --color-border: #e2e5ea;
+  --color-divider: #f0f2f5;
+  --color-input-border: #cfd4dc;
+  --color-fg: #111827;
+  --color-fg-soft: #374151;
+  --color-muted: #5b6472;
+  --color-subtle: #fafbfc;
+  --color-accent: #0b5cc4;
+  --color-accent-soft: #f2f7fe;
+  --color-accent-live: #f4f8fd;
+  --color-average-slow: #f47230;
+  --color-up: #0c6b41;
+  --color-up-strong: #12955a;
+  --color-up-flash: #d4eedf;
+  --color-up-bar: #6fc29a;
+  --color-live-bg: #e7f4ed;
+  --color-down: #b42318;
+  --color-down-strong: #d23b2f;
+  --color-down-flash: #f8d9d5;
+  --color-down-bar: #e38b82;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@keyframes live-order-dot-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(18, 149, 90, 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 6px rgba(18, 149, 90, 0);
+  }
+}
+
+.live-order-dot {
+  animation: live-order-dot-pulse 1.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-order-dot {
+    animation: none;
+  }
 }

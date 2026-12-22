@@ -1,0 +1,3 @@
+export const MARKET_OVERVIEW_RETRY_DELAY_MS = 10_000;
+export const LIVE_POINT_INTERVAL_MS = 1_000;
+export const MARKET_CHART_HEIGHT_PX = 240;
